@@ -166,15 +166,18 @@ expect_running()
 scenario_boots()
 {
   # As on the board, setup() returns only once the WiFi is connected.
-  run_firmware boots 6 "got_ip@500"
+  # loop() reads the water sensors first, then waits for the end of its 10 s
+  # cycle before it gets to OtaHandler, hence the 12 s run time.
+  run_firmware boots 12 "got_ip@500"
   expect_running
   expect_line "Debugging initialized."
   expect_line "Connecting to emulated-ssid"
-  expect_line "Loop ended at:"
+  expect_line "WaterLevel1:"
+  expect_line "WaterLevel2:"
   # loop(), not the WiFi callback, starts ArduinoOTA once the WiFi is up.
   # Refs #139
   expect_line "ArduinoOTA ready." 1
-  expect_before "Loop ended at:" "ArduinoOTA ready."
+  expect_before "WaterLevel1:" "ArduinoOTA ready."
 }
 
 scenario_waits_for_wifi()
@@ -186,12 +189,12 @@ scenario_waits_for_wifi()
   # One dot per 500 ms flash, all on one line.
   expect_pattern '^\.{4,}' 1
   expect_line "Connected to WiFi" 0
-  expect_line "Loop ended at:" 0
+  expect_line "WaterLevel1:" 0
 }
 
 scenario_wifi_events()
 {
-  run_firmware wifi_events 6 "got_ip@1000,disconnected@2000,got_ip@3000"
+  run_firmware wifi_events 12 "got_ip@1000,disconnected@2000,got_ip@3000"
   expect_running
   # connect() waits for the first got_ip and prints dots meanwhile (mixed
   # with the event log on stderr).
@@ -204,8 +207,8 @@ scenario_wifi_events()
   expect_line "OtaHandler connected!" 2
   expect_line "OtaHandler disconnected." 1
   # ArduinoOTA is started once and keeps running across reconnects. loop()
-  # first gets to it at the end of the first 5 s LED cycle, hence the 6 s run
-  # time (upstream #190). Refs #139
+  # first gets to it at the end of its first 10 s cycle, hence the 12 s run
+  # time. Refs #139
   expect_line "ArduinoOTA ready." 1
 }
 
@@ -225,7 +228,7 @@ scenario_repeated_disconnects()
 {
   # The SDK fires disconnected again on every failed reconnect attempt while
   # the access point is gone. Refs #163
-  run_firmware repeated_disconnects 6 "got_ip@500,disconnected@1000,disconnected@1500,disconnected@2000,got_ip@2500"
+  run_firmware repeated_disconnects 12 "got_ip@500,disconnected@1000,disconnected@1500,disconnected@2000,got_ip@2500"
   expect_running
   expect_line "Disconnected from WiFi" 3
   # One notification per transition.
@@ -238,23 +241,23 @@ scenario_ota_waits_for_wifi()
 {
   # The WiFi is gone again when loop() first gets to OtaHandler, so ArduinoOTA
   # isn't started. Refs #139
-  run_firmware ota_waits_for_wifi 6 "got_ip@500,disconnected@1000"
+  run_firmware ota_waits_for_wifi 12 "got_ip@500,disconnected@1000"
   expect_running
-  expect_line "Loop ended at:"
+  expect_line "WaterLevel1:"
   expect_line "OtaHandler disconnected." 1
   expect_line "ArduinoOTA ready." 0
 }
 
 scenario_ota_survives_reconnect()
 {
-  # ArduinoOTA is started in the first LED cycle, the WiFi drops and comes
-  # back in the second: no second start, no crash. Refs #139
-  run_firmware ota_survives_reconnect 11 "got_ip@500,disconnected@5500,got_ip@6500"
+  # ArduinoOTA is started at the end of the first 10 s cycle, the WiFi drops
+  # and comes back in the second: no second start, no crash. Refs #139
+  run_firmware ota_survives_reconnect 19 "got_ip@500,disconnected@15000,got_ip@16000"
   expect_running
   expect_line "OtaHandler connected!" 2
   expect_line "ArduinoOTA ready." 1
   expect_before "ArduinoOTA ready." "OtaHandler disconnected."
-  expect_line "Loop ended at:" 2
+  expect_line "WaterLevel1:" 2
 }
 
 scenario_mqtt_connects_on_wifi()

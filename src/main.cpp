@@ -5,7 +5,6 @@
 #include "wifi-connection.hpp"
 #include "ota-handler.hpp"
 #include "mqtt-client.hpp"
-<<<<<<< HEAD
 #include "metronome.hpp"
 #include "water-sensor.hpp"
 
@@ -15,59 +14,37 @@ const int THRESHOLD_WATERSENSOR_1 = 50;
 const int THRESHOLD_WATERSENSOR_2 = 20;
 
 const int BUZZER = D5;
-=======
-#include "led-blinker.hpp"
 
-const int LOOP_DURATION = 5000;
->>>>>>> upstream/main
+Metronome metronome(LOOP_DURATION);
 
-LedBlinker led_blinker(LOOP_DURATION);
+MqttClient mqtt_client;
 
-MqttClient myMqttClient;
-
-WaterSensor waterSensor1(A0, D1);
-WaterSensor waterSensor2(A0, D2);
+WaterSensor water_sensor_1(A0, D1);
+WaterSensor water_sensor_2(A0, D2);
 
 // cppcheck-suppress unusedFunction
 void setup()
 {
   initDebugging();
 
-<<<<<<< HEAD
   // buzzer
   pinMode(BUZZER, OUTPUT);
 
-  // MqttClient mqttClient;
-  myMqttClient.init();
-
-  std::list<WifiDependent *> deps;
-  deps.push_back(&OtaHandler::getInstance());
-  deps.push_back(&myMqttClient);
-
-  WifiConnection::getInstance().init(deps);
-=======
-  pinMode(LED_BUILT_IN_ESP, OUTPUT);
-  pinMode(LED_BUILT_IN_NODE, OUTPUT);
-  digitalWrite(LED_BUILT_IN_NODE, HIGH);
-  digitalWrite(LED_BUILT_IN_ESP, HIGH);
-
   // WifiConnection keeps these pointers, so both dependents must live as long
-  // as the program does: OtaHandler is a singleton, the MqttClient is static.
-  static MqttClient mqtt_client;
+  // as the program does: OtaHandler is a singleton, the MqttClient is global,
+  // because loop() publishes the water levels through it.
   mqtt_client.init();
 
   WifiConnection::getInstance().init({&OtaHandler::getInstance(), &mqtt_client});
->>>>>>> upstream/main
 }
 
 // cppcheck-suppress unusedFunction
 void loop()
 {
-<<<<<<< HEAD
   char channel[80];
   char buffer[5];
   // D3
-  int level1 = waterSensor1.getLevel();
+  int level1 = water_sensor_1.getLevel();
   strcpy(channel, "WaterLevel1");
   DEBUG_PRINT(channel);
   DEBUG_PRINT(": ");
@@ -76,9 +53,9 @@ void loop()
   sprintf(buffer, "%d", level1);
   DEBUG_PRINT(buffer);
   DEBUG_PRINTLN(")");
-  myMqttClient.publish(channel, buffer);
+  mqtt_client.publish(channel, buffer);
 
-  int level2 = waterSensor2.getLevel();
+  int level2 = water_sensor_2.getLevel();
   strcpy(channel, "WaterLevel2");
   DEBUG_PRINT(channel);
   DEBUG_PRINT(": ");
@@ -87,7 +64,7 @@ void loop()
   sprintf(buffer, "%d", level2);
   DEBUG_PRINT(buffer);
   DEBUG_PRINTLN(")");
-  myMqttClient.publish(channel, buffer);
+  mqtt_client.publish(channel, buffer);
 
   // alert?
   if (level1 > THRESHOLD_WATERSENSOR_1 || level2 > THRESHOLD_WATERSENSOR_2)
@@ -98,8 +75,5 @@ void loop()
   }
 
   metronome.waitForNextCycle();
-=======
-  led_blinker.blink();
->>>>>>> upstream/main
   OtaHandler::getInstance().handleUpload();
 }
