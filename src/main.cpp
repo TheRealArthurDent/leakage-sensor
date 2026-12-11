@@ -1,11 +1,11 @@
 #include <Arduino.h>
 
-#include "main.hpp"
 #include "led.h"
 #include "debug.h"
 #include "wifi-connection.hpp"
 #include "ota-handler.hpp"
 #include "mqtt-client.hpp"
+<<<<<<< HEAD
 #include "metronome.hpp"
 #include "water-sensor.hpp"
 
@@ -15,8 +15,13 @@ const int THRESHOLD_WATERSENSOR_1 = 50;
 const int THRESHOLD_WATERSENSOR_2 = 20;
 
 const int BUZZER = D5;
+=======
+#include "led-blinker.hpp"
 
-Metronome metronome(LOOP_DURATION);
+const int LOOP_DURATION = 5000;
+>>>>>>> upstream/main
+
+LedBlinker led_blinker(LOOP_DURATION);
 
 MqttClient myMqttClient;
 
@@ -28,6 +33,7 @@ void setup()
 {
   initDebugging();
 
+<<<<<<< HEAD
   // buzzer
   pinMode(BUZZER, OUTPUT);
 
@@ -39,11 +45,25 @@ void setup()
   deps.push_back(&myMqttClient);
 
   WifiConnection::getInstance().init(deps);
+=======
+  pinMode(LED_BUILT_IN_ESP, OUTPUT);
+  pinMode(LED_BUILT_IN_NODE, OUTPUT);
+  digitalWrite(LED_BUILT_IN_NODE, HIGH);
+  digitalWrite(LED_BUILT_IN_ESP, HIGH);
+
+  // WifiConnection keeps these pointers, so both dependents must live as long
+  // as the program does: OtaHandler is a singleton, the MqttClient is static.
+  static MqttClient mqtt_client;
+  mqtt_client.init();
+
+  WifiConnection::getInstance().init({&OtaHandler::getInstance(), &mqtt_client});
+>>>>>>> upstream/main
 }
 
 // cppcheck-suppress unusedFunction
 void loop()
 {
+<<<<<<< HEAD
   char channel[80];
   char buffer[5];
   // D3
@@ -78,5 +98,8 @@ void loop()
   }
 
   metronome.waitForNextCycle();
+=======
+  led_blinker.blink();
+>>>>>>> upstream/main
   OtaHandler::getInstance().handleUpload();
 }
