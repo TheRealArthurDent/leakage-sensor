@@ -34,6 +34,13 @@ public:
    */
   void onWifiConnectionLost() override;
 
+  /**
+   * \brief Publishes a message to the topic base, the hostname, "/" and
+   * \p channel.
+   *
+   * \param channel The subtopic to publish to.
+   * \param payload The message, a null-terminated string.
+   */
   auto publish(char *channel, char *payload) -> void;
 
 private:

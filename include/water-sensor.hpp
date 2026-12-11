@@ -37,6 +37,7 @@ public:
    * \parblock
    * The GPIO pin that the sensor is connected to. Of course this should be an
    * analog GPIO pin.
+   * \endparblock
    * \param powerPin
    * \parblock
    * [OPTIONAL] The GPIO pin that controls the power of the sensor.
@@ -46,10 +47,11 @@ public:
    * value.
    * If a powerPin is specified, the controller will power the sensor on demand
    * (when ever getLevel is called).
+   * \endparblock
    */
   WaterSensor(int sensorPin, int powerPin = -1);
-  WaterSensor(WaterSensor const &);            // Don't implement.
-  WaterSensor &operator=(WaterSensor const &); // Don't implement.
+  WaterSensor(WaterSensor const &) = delete;
+  auto operator=(WaterSensor const &) -> WaterSensor & = delete;
 
   /**
    * \brief Measures and returns the current water level.
