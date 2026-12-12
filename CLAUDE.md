@@ -28,6 +28,12 @@ is in `docs/Calibration.ods` and `docs/img/water-sensor-calibration.png`.
 Check open issues before changing an affected area, and reference them in
 commits.
 
+The repo was recreated on 2026-12-12 with a cleaned history (no private e-mail
+addresses). Issues and PRs from before that live in the private
+`TheRealArthurDent/leakage-sensor-archive`; old numbers in commit messages,
+comments and docs point there. Never push from a clone made before that date: it
+would bring back the old history.
+
 ## Upstream merges
 
 The `Merge upstream` workflow (`.github/workflows/merge-upstream.yaml`) runs
@@ -172,7 +178,7 @@ suppression check, the `guard.sh` tests).
 
 - Commit messages: [Conventional Commits](https://www.conventionalcommits.org/)
   (`feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `perf:`, `test:`, `build:`,
-  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #136`).
+  `ci:`, `chore:`, `revert:`), referencing issues (`Refs #1`).
 - Work on feature branches; `main` is the default branch and the
   `no-commit-to-branch` pre-commit hook blocks commits to it.
 - C++ formatting follows `.clang-format` (Allman braces, 2-space indent, no
@@ -277,7 +283,7 @@ there with every change to `guard.sh`.
 - `WifiDependent` callbacks run in the SDK's system context and must return
   quickly: `OtaHandler` only sets a flag there, and `handleUpload()` in
   `loop()` starts ArduinoOTA, once, since it survives reconnects
-  (esp8266-ota-capable#139). `MqttClient` only starts an asynchronous
+  (esp8266-ota-capable-archive#139). `MqttClient` only starts an asynchronous
   connect there.
 - The buzzer's 2 s `delay()` and the sensors' 100 ms power-up each run inside
   the 10 s cycle; keep `loop()` well under it, or `Metronome` skips a cycle.
