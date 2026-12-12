@@ -1,37 +1,37 @@
-# esp8266-mqtt-client – an ESP8266 MQTT client with OTA updates
+# leakage-sensor – detects leakage or overflow of an osmosis installation
 
 A small firmware project, based on
-[esp8266-ota-capable](https://github.com/TheRealArthurDent/esp8266-ota-capable)
+[esp8266-mqtt-client](https://github.com/TheRealArthurDent/esp8266-mqtt-client)
 (the "upstream", itself based on
-[esp8266-wifi-participant](https://github.com/TheRealArthurDent/esp8266-wifi-participant)),
-that makes an ESP8266 (NodeMCU v2) a client of an MQTT broker. It connects to
-the WiFi, keeps the connection, and informs registered `WifiDependent`s when
-the connection is established or lost. It has two: upstream's `OtaHandler`,
-which `loop()` asks to start ArduinoOTA and handle uploads, and `MqttClient`,
-which connects to the broker on every established connection with
-[AsyncMqttClient](https://github.com/marvinroger/async-mqtt-client) (on top
-of ESPAsyncTCP), publishes its connection status (with a last will), subscribes
-to a test topic and echoes what it receives. The LEDs show the state (ESP LED
-flashes while connecting, node LED blinks once connected). Built with
+[esp8266-ota-capable](https://github.com/TheRealArthurDent/esp8266-ota-capable)
+and [esp8266-wifi-participant](https://github.com/TheRealArthurDent/esp8266-wifi-participant)),
+that watches an osmosis installation for leaks with an ESP8266 (NodeMCU v2).
+Every 10 s, `loop()` reads two Iduino SE045 water sensors (`WaterSensor`, on
+`A0`, each powered on demand through `D1` or `D2`), publishes their levels to
+the MQTT broker (`WaterLevel1`, `WaterLevel2`, through `MqttClient::publish()`)
+and sounds the buzzer on `D5` for 2 s when a level crosses its threshold.
+From upstream it has the WiFi connection, which informs registered
+`WifiDependent`s when the connection is established or lost, `OtaHandler`
+(ArduinoOTA, started from `loop()`) and `MqttClient` (AsyncMqttClient on top
+of ESPAsyncTCP, with connection status and last will). The ESP LED flashes
+while connecting; unlike upstream, the node LED doesn't blink. Built with
 PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 ## State of the repo
 
-This repo is a copy of upstream plus the MQTT functionality. Almost everything
-(tooling, CI, guardrails, skills, the OTA code, most of `src/` and `include/`)
-comes from upstream (or from esp8266-wifi-participant further up) and is
-changed there, not here. `loop()` blocks for a whole 5 s LED cycle; upstream's
-non-blocking `loop()` (esp8266-wifi-participant#190) arrives with an upstream
-merge. MQTT itself is asynchronous and doesn't depend on `loop()`.
-[leakage-sensor](https://github.com/TheRealArthurDent/leakage-sensor) is
-downstream of this repo and merges its `main` on its own schedule.
+This repo is a copy of upstream plus the leakage sensor functionality. Almost
+everything (tooling, CI, guardrails, skills, the OTA and MQTT code, most of
+`src/` and `include/`) comes from upstream (or further up) and is changed
+there, not here. `loop()` blocks for its whole 10 s cycle, so
+`OtaHandler::handleUpload()` runs only once per cycle. The sensor calibration
+is in `docs/Calibration.ods` and `docs/img/water-sensor-calibration.png`.
 Check open issues before changing an affected area, and reference them in
 commits.
 
 ## Upstream merges
 
 The `Merge upstream` workflow (`.github/workflows/merge-upstream.yaml`) runs
-daily, merges esp8266-ota-capable's `main` into the `merge-upstream` branch
+daily, merges esp8266-mqtt-client's `main` into the `merge-upstream` branch
 and opens a PR, even when the merge conflicts; the conflicting files are then
 committed with their markers. When resolving such a PR:
 
@@ -39,25 +39,25 @@ committed with their markers. When resolving such a PR:
 - Push a fix commit on top of the merge to `merge-upstream`; never rebase or
   force-push it.
 - This repo's own changes, where conflicts show up:
-  - `src/mqtt-client.cpp`, `include/mqtt-client.hpp`, and `main.cpp`
-    registering the static `MqttClient` next to `OtaHandler`
-  - `platformio.ini`: `lib_deps` with AsyncMqttClient and the
-    `SECRET_MQTT_*` build flags
-  - `secrets.ini.template`: `mqtt_host`, `mqtt_port`, `mqtt_user`,
-    `mqtt_passwd`
-  - `test-sil/`: the `SECRET_MQTT_*` flags and the `-I` for `fakes/` in
-    `run.sh`, the fakes for AsyncMqttClient and Ticker (the host emulation
-    has neither lwIP's raw TCP API nor `os_timer`), the
-    `mqtt_connects_on_wifi` scenario and its lines in `README.md`
-  - `compile-sketch.yaml`: the AsyncMqttClient and ESPAsyncTCP libraries
-  - `.gitignore`, `scripts/migrate_to_ino.sh`, `compile-sketch.yaml`: the
-    sketch folder is `esp8266-mqtt-client/`
+  - `src/water-sensor.cpp`, `include/water-sensor.hpp`, the calibration in
+    `docs/`, and `main.cpp`: the sensors, the buzzer and the 10 s
+    `Metronome` cycle in `loop()` instead of upstream's `LedBlinker`, and a
+    global `MqttClient` (upstream's is static in `setup()`), because `loop()`
+    publishes through it
+  - `MqttClient::publish()` in `src/mqtt-client.cpp` and
+    `include/mqtt-client.hpp`
+  - `test-sil/run.sh`: the scenarios check the sensor loop's
+    `WaterLevel1:` line instead of the LED blinker's `Loop ended at:`, and
+    run long enough for its 10 s cycle (`ArduinoOTA ready.` only shows at the
+    end of the first one)
+  - `.gitignore`, `scripts/migrate_to_ino.sh`, `compile-sketch.yaml`,
+    `check-arduino.yaml`: the sketch folder is `leakage-sensor/`
   - `README.md`, `docs/`, the `.code-workspace` file, `merge-upstream.yaml`
-    (upstream repo and the "MQTT functionality" wording), and this
+    (upstream repo and the "leakage sensor functionality" wording), and this
     `CLAUDE.md`
-- Upstream changes can break the MQTT code without a conflict (a SIL scenario
-  whose output changes, a stricter Doxygen or clang-tidy config), so run the
-  commands below before pushing.
+- Upstream changes can break the sensor code without a conflict (a SIL
+  scenario that expects upstream's LED output, a stricter Doxygen or
+  clang-tidy config), so run the commands below before pushing.
 
 ## Layout
 
@@ -70,7 +70,9 @@ committed with their markers. When resolving such a PR:
 - `test-sil/` – software-in-the-loop (SIL) tests: the real firmware and ESP8266
   core libraries built as a Linux program, see `test-sil/README.md`
 - `scripts/migrate_to_ino.sh` – copies `src/` and `include/` into a flat Arduino
-  IDE sketch folder
+  IDE sketch folder; run it from `scripts/` (`cd scripts &&
+  ./migrate_to_ino.sh`), since it removes `../leakage-sensor`, which from
+  the repo root is the checkout itself
 - `scripts/setup-dev.sh` – sets up a local checkout (venv, `secrets.ini`,
   pre-commit hooks), see Commands
 - `scripts/flash.sh` – flashes the board with the real credentials from
@@ -267,13 +269,15 @@ there with every change to `guard.sh`.
 - Heap is small and fragments easily; avoid repeated `new`/`String` churn in
   `loop()`.
 - Objects handed to callbacks or singletons must outlive them, like the
-  `OtaHandler` singleton and the static `MqttClient` in `setup()` that
-  `WifiConnection` keeps.
+  `OtaHandler` singleton and the global `MqttClient` that `WifiConnection`
+  keeps.
 - `WifiDependent` callbacks run in the SDK's system context and must return
   quickly: `OtaHandler` only sets a flag there, and `handleUpload()` in
   `loop()` starts ArduinoOTA, once, since it survives reconnects
   (esp8266-ota-capable#139). `MqttClient` only starts an asynchronous
   connect there.
+- The buzzer's 2 s `delay()` and the sensors' 100 ms power-up each run inside
+  the 10 s cycle; keep `loop()` well under it, or `Metronome` skips a cycle.
 
 ## Working with the user
 
