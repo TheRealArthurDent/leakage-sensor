@@ -3,6 +3,7 @@ docs/.~lock.*
 
 # IntelliJ
 .idea/
+*.iml
 
 # Platformio Default
 .pio
@@ -21,3 +22,9 @@ secrets.ini
 
 # Arduino IDE compatibility
 leakage-sensor/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Doxygen output, see docs/Doxygen
+docs/generated/

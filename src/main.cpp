@@ -1,6 +1,5 @@
 #include <Arduino.h>
 
-#include "main.hpp"
 #include "led.h"
 #include "debug.h"
 #include "wifi-connection.hpp"
@@ -18,10 +17,10 @@ const int BUZZER = D5;
 
 Metronome metronome(LOOP_DURATION);
 
-MqttClient myMqttClient;
+MqttClient mqtt_client;
 
-WaterSensor waterSensor1(A0, D1);
-WaterSensor waterSensor2(A0, D2);
+WaterSensor water_sensor_1(A0, D1);
+WaterSensor water_sensor_2(A0, D2);
 
 // cppcheck-suppress unusedFunction
 void setup()
@@ -31,14 +30,12 @@ void setup()
   // buzzer
   pinMode(BUZZER, OUTPUT);
 
-  // MqttClient mqttClient;
-  myMqttClient.init();
+  // WifiConnection keeps these pointers, so both dependents must live as long
+  // as the program does: OtaHandler is a singleton, the MqttClient is global,
+  // because loop() publishes the water levels through it.
+  mqtt_client.init();
 
-  std::list<WifiDependent *> deps;
-  deps.push_back(&OtaHandler::getInstance());
-  deps.push_back(&myMqttClient);
-
-  WifiConnection::getInstance().init(deps);
+  WifiConnection::getInstance().init({&OtaHandler::getInstance(), &mqtt_client});
 }
 
 // cppcheck-suppress unusedFunction
@@ -47,7 +44,7 @@ void loop()
   char channel[80];
   char buffer[5];
   // D3
-  int level1 = waterSensor1.getLevel();
+  int level1 = water_sensor_1.getLevel();
   strcpy(channel, "WaterLevel1");
   DEBUG_PRINT(channel);
   DEBUG_PRINT(": ");
@@ -56,9 +53,9 @@ void loop()
   sprintf(buffer, "%d", level1);
   DEBUG_PRINT(buffer);
   DEBUG_PRINTLN(")");
-  myMqttClient.publish(channel, buffer);
+  mqtt_client.publish(channel, buffer);
 
-  int level2 = waterSensor2.getLevel();
+  int level2 = water_sensor_2.getLevel();
   strcpy(channel, "WaterLevel2");
   DEBUG_PRINT(channel);
   DEBUG_PRINT(": ");
@@ -67,7 +64,7 @@ void loop()
   sprintf(buffer, "%d", level2);
   DEBUG_PRINT(buffer);
   DEBUG_PRINTLN(")");
-  myMqttClient.publish(channel, buffer);
+  mqtt_client.publish(channel, buffer);
 
   // alert?
   if (level1 > THRESHOLD_WATERSENSOR_1 || level2 > THRESHOLD_WATERSENSOR_2)
