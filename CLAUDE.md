@@ -19,18 +19,33 @@ PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 ## State of the repo
 
+<<<<<<< HEAD
 This repo is a copy of upstream plus the leakage sensor functionality. Almost
 everything (tooling, CI, guardrails, skills, the OTA and MQTT code, most of
 `src/` and `include/`) comes from upstream (or further up) and is changed
 there, not here. `loop()` blocks for its whole 10 s cycle, so
 `OtaHandler::handleUpload()` runs only once per cycle. The sensor calibration
 is in `docs/Calibration.ods` and `docs/img/water-sensor-calibration.png`.
+=======
+This repo is a copy of upstream plus the MQTT functionality. Almost everything
+(tooling, CI, guardrails, skills, the OTA code, most of `src/` and `include/`)
+comes from upstream (or from esp8266-wifi-participant further up) and is
+changed there, not here. `loop()` blocks for a whole 5 s LED cycle; upstream's
+non-blocking `loop()` (esp8266-wifi-participant#5) arrives with an upstream
+merge. MQTT itself is asynchronous and doesn't depend on `loop()`.
+[leakage-sensor](https://github.com/TheRealArthurDent/leakage-sensor) is
+downstream of this repo and merges its `main` on its own schedule.
+>>>>>>> upstream/main
 Check open issues before changing an affected area, and reference them in
 commits.
 
 The repo was recreated on 2026-12-12 with a cleaned history (no private e-mail
 addresses). Issues and PRs from before that live in the private
+<<<<<<< HEAD
 `TheRealArthurDent/leakage-sensor-archive`; old numbers in commit messages,
+=======
+`TheRealArthurDent/esp8266-mqtt-client-archive`; old numbers in commit messages,
+>>>>>>> upstream/main
 comments and docs point there. Never push from a clone made before that date: it
 would bring back the old history.
 
@@ -170,7 +185,8 @@ CI on every PR: PlatformIO build, `pio check` and the unit tests in both envs
 (plus a coverage report in the job summary, without a minimum),
 software-in-the-loop tests (`test-sil/run.sh`), cpp-linter (clang-format +
 clang-tidy, reports only, doesn't fail the build), Arduino IDE compile
-(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL, codespell,
+(`compile-sketch`) and `arduino-lint` (`check-arduino`), CodeQL (on PRs only
+when they touch code or its build, see `codeql.yaml`), codespell,
 markdownlint, reviewdog, and `guardrails.yaml` (gitleaks secret scan, the
 suppression check, the `guard.sh` tests).
 
@@ -193,11 +209,18 @@ suppression check, the `guard.sh` tests).
   `\c`), as the existing headers do.
 - Dependencies (GitHub Actions, Python packages, pre-commit hooks) are pinned
   and updated by Renovate; keep them pinned. Renovate runs as the
-  `P4ranoidAndroid` account. Its minor/patch/pin/digest PRs carry the
+  `smarthome-renovate[bot]` GitHub App. Its minor/patch/pin/digest PRs carry the
   `auto-merge` label: `renovate-approve.yaml` approves them (`main` requires a
   review) and GitHub auto-merge, enabled by Renovate, merges them once the
   required checks are green. Majors, PlatformIO and the ESP8266 platform/core
   stay manual. Leave Renovate PRs alone unless asked.
+- Supply chain (homelab-security#10): GitHub Actions are pinned to a commit
+  SHA with the tag as a comment (`uses: owner/action@<sha> # v1.2.3`), and
+  Renovate proposes no update before its release is 14 days old
+  (`minimumReleaseAge` in `renovate.json`). Every workflow sets
+  `permissions: contents: read` at the top; a job that needs more asks for
+  it at job level. `zizmor` (pre-commit) audits the workflows; suppress a
+  finding only with a targeted `# zizmor: ignore[<audit>]` and a reason.
 - The required checks on `main` are listed by job name in
   `.github/rulesets/require-green-checks.json`. Renaming or removing a CI job
   means updating that file in the same PR, and the user then runs
