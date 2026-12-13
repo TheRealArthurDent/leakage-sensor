@@ -19,33 +19,18 @@ PlatformIO and the Arduino framework, and kept buildable in the Arduino IDE.
 
 ## State of the repo
 
-<<<<<<< HEAD
 This repo is a copy of upstream plus the leakage sensor functionality. Almost
 everything (tooling, CI, guardrails, skills, the OTA and MQTT code, most of
 `src/` and `include/`) comes from upstream (or further up) and is changed
 there, not here. `loop()` blocks for its whole 10 s cycle, so
 `OtaHandler::handleUpload()` runs only once per cycle. The sensor calibration
 is in `docs/Calibration.ods` and `docs/img/water-sensor-calibration.png`.
-=======
-This repo is a copy of upstream plus the MQTT functionality. Almost everything
-(tooling, CI, guardrails, skills, the OTA code, most of `src/` and `include/`)
-comes from upstream (or from esp8266-wifi-participant further up) and is
-changed there, not here. `loop()` blocks for a whole 5 s LED cycle; upstream's
-non-blocking `loop()` (esp8266-wifi-participant#5) arrives with an upstream
-merge. MQTT itself is asynchronous and doesn't depend on `loop()`.
-[leakage-sensor](https://github.com/TheRealArthurDent/leakage-sensor) is
-downstream of this repo and merges its `main` on its own schedule.
->>>>>>> upstream/main
 Check open issues before changing an affected area, and reference them in
 commits.
 
 The repo was recreated on 2026-12-12 with a cleaned history (no private e-mail
 addresses). Issues and PRs from before that live in the private
-<<<<<<< HEAD
 `TheRealArthurDent/leakage-sensor-archive`; old numbers in commit messages,
-=======
-`TheRealArthurDent/esp8266-mqtt-client-archive`; old numbers in commit messages,
->>>>>>> upstream/main
 comments and docs point there. Never push from a clone made before that date: it
 would bring back the old history.
 
